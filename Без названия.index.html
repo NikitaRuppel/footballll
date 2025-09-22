@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Футбол - Текстовая игра</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .game-container {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #4CAF50;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            margin-bottom: 30px;
+        }
+        
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            background: #2c3e50;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-size: 1.2em;
+        }
+        
+        .team-score {
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .game-log {
+            height: 200px;
+            overflow-y: auto;
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border: 1px solid #333;
+            font-family: monospace;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        button {
+            padding: 15px;
+            font-size: 16px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .time-display {
+            text-align: center;
+            font-size: 1.3em;
+            margin: 20px 0;
+            color: #FFD700;
+            font-weight: bold;
+        }
+        
+        .goal {
+            color: #FFD700;
+            font-weight: bold;
+            animation: pulse 0.5s;
+            font-size: 1.1em;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            font-size: 16px;
+            border: 2px solid #4CAF50;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #4CAF50;
+            padding-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>⚽ ФУТБОЛ - ТЕКСТОВАЯ ИГРА ⚽</h1>
+        
+        <div class="score-board">
+            <div class="team-score" id="team1-score">Ваша команда: 0</div>
+            <div class="team-score">VS</div>
+            <div class="team-score" id="team2-score">Противник: 0</div>
+        </div>
+        
+        <div class="time-display" id="time-display">Матч не начался</div>
+        
+        <div class="game-log" id="game-log">
+            <div class="log-entry">Добро пожаловать в футбол!</div>
+            <div class="log-entry">Введите название команды и начните игру.</div>
+        </div>
+        
+        <div id="setup-screen">
+            <input type="text" id="team-name" placeholder="Введите название вашей команды" maxlength="20">
+            <button onclick="startGame()" style="width: 100%; padding: 15px; font-size: 18px;">Начать матч 🏆</button>
+        </div>
+        
+        <div id="game-screen" style="display: none;">
+            <div class="controls" id="controls">
+                <!-- Кнопки будут добавляться динамически -->
+            </div>
+            <button onclick="resetGame()" style="width: 100%; background: #f44336; margin-top: 20px;">Новая игра</button>
+        </div>
+    </div>
+
+    <script>
+        class FootballGame {
+            constructor() {
+                this.teamName = "";
+                this.opponentName = "Команда противника";
+                this.score = [0, 0];
+                this.time = 0;
+                this.maxTime = 90;
+                this.possession = 0;
+                this.fieldPosition = 1;
+                this.isGameActive = false;
+            }
+            
+            startGame(teamName) {
+                this.teamName = teamName;
+                this.score = [0, 0];
+                this.time = 0;
+                this.possession = Math.random() > 0.5 ? 0 : 1;
+                this.fieldPosition = 1;
+                this.isGameActive = true;
+                this.addToLog(`Матч начинается: ${this.teamName} против ${this.opponentName}!`);
+                this.addToLog("Жеребьевка... " + (this.possession === 0 ? "Вы начинаете!" : "Противник начинает!"));
+            }
+            
+            yourTurn(action) {
+                if (!this.isGameActive || this.possession !== 0) return;
+                
+                this.time += Math.floor(Math.random() * 3) + 1;
+                if (this.time > this.maxTime) this.time = this.maxTime;
+                
+                this.updateDisplay();
+                
+                let success = false;
+                let message = "";
+                
+                switch(this.fieldPosition) {
+                    case 0: // Своя половина
+                        switch(action) {
+                            case 1: // Короткий пас
+                                success = Math.random() < 0.8;
+                                message = success ? 
+                                    "✓ Успешный короткий пас! Перемещаетесь к центру поля." : 
+                                    "✗ Пас перехвачен! Противник забирает мяч.";
+                                if (success) this.fieldPosition = 1;
+                                break;
+                            case 2: // Длинный пас
+                                success = Math.random() < 0.5;
+                                message = success ? 
+                                    "✓ Отличный длинный пас! Вы на половине противника." : 
+                                    "✗ Пас не дошел! Противник забирает мяч.";
+                                if (success) this.fieldPosition = 2;
+                                break;
+                            case 3: // Дриблинг
+                                success = Math.random() < 0.7;
+                                message = success ? 
+                                    "✓ Успешный дриблинг! Перемещаетесь к центру поля." : 
+                                    "✗ Потеряли мяч при дриблинге! Противник забирает мяч.";
+                                if (success) this.fieldPosition = 1;
+                                break;
+                        }
+                        break;
+                        
+                    case 1: // Центр поля
+                        switch(action) {
+                            case 1: // Короткий пас
+                                success = Math.random() < 0.7;
+                                message = success ? 
+                                    "✓ Успешный пас! Вы на половине противника." : 
+                                    "✗ Пас перехвачен! Противник забирает мяч.";
+                                if (success) this.fieldPosition = 2;
+                                break;
+                            case 2: // Навес
+                                success = Math.random() < 0.6;
+                                message = success ? 
+                                    "✓ Хороший навес! Вы на половине противника." : 
+                                    "✗ Навес не удался! Противник забирает мяч.";
+                                if (success) this.fieldPosition = 2;
+                                break;
+                            case 3: // Удар по воротам
+                                success = Math.random() < 0.3;
+                                if (success) {
+                                    this.score[0]++;
+                                    message = "🎯 ГООООЛ!!! Великолепный удар из центра!";
+                                    this.fieldPosition = 1;
+                                } else {
+                                    message = "✗ Удар мимо ворот! Противник забирает мяч.";
+                                }
+                                break;
+                        }
+                        break;
+                        
+                    case 2: // Половина противника
+                        switch(action) {
+                            case 1: // Простой удар
+                                success = Math.random() < 0.5;
+                                if (success) {
+                                    this.score[0]++;
+                                    message = "🎯 ГООООЛ!!! Вы забили!";
+                                    this.fieldPosition = 1;
+                                } else {
+                                    message = "✗ Вратарь отбил мяч! Противник забирает мяч.";
+                                }
+                                break;
+                            case 2: // Обводка и удар
+                                success = Math.random() < 0.4;
+                                if (success) {
+                                    this.score[0]++;
+                                    message = "🎯 ГООООЛ!!! Великолепная обводка и точный удар!";
+                                    this.fieldPosition = 1;
+                                } else {
+                                    message = "✗ Потеряли мяч при обводке! Противник забирает мяч.";
+                                    this.fieldPosition = 0;
+                                }
+                                break;
+                            case 3: // Пасс партнеру
+                                success = Math.random() < 0.6;
+                                if (success) {
+                                    this.score[0]++;
+                                    message = "🎯 ГООООЛ!!! Хороший пасс! Партнер забивает!";
+                                    this.fieldPosition = 1;
+                                } else {
+                                    message = "✗ Пас перехвачен! Противник забирает мяч.";
+                                    this.fieldPosition = 0;
+                                }
+                                break;
+                        }
+                        break;
+                }
+                
+                if (!success) {
+                    this.possession = 1;
+                }
+                
+                this.addToLog(message);
+                this.updateDisplay();
+                
+                if (this.time >= this.maxTime) {
+                    this.endGame();
+                } else if (!success) {
+                    setTimeout(() => this.opponentTurn(), 1500);
+                }
+            }
+            
+            opponentTurn() {
+                if (!this.isGameActive || this.possession !== 1) return;
+                
+                this.time += Math.floor(Math.random() * 3) + 1;
+                if (this.time > this.maxTime) this.time = this.maxTime;
+                
+                this.updateDisplay();
+                
+                const actions = [
+                    {name: "короткий пас", chance: 0.7},
+                    {name: "длинный пас", chance: 0.5},
+                    {name: "дриблинг", chance: 0.6},
+                    {name: "удар по воротам", chance: 0.4}
+                ];
+                
+                const action = actions[Math.floor(Math.random() * actions.length)];
+                const success = Math.random() < action.chance;
+                
+                this.addToLog(`Противник пытается ${action.name}...`);
+                
+                setTimeout(() => {
+                    if (success) {
+                        this.addToLog("✓ Действие противника успешно!");
+                        
+                        if (this.fieldPosition === 2 && Math.random() < 0.4) {
+                            this.score[1]++;
+                            this.addToLog("🎯 ГООООЛ! Противник забивает!", true);
+                            this.fieldPosition = 1;
+                            this.possession = 0;
+                        } else if (this.fieldPosition === 1 && Math.random() < 0.2) {
+                            this.score[1]++;
+                            this.addToLog("🎯 ГООООЛ! Противник забивает из центра!", true);
+                            this.fieldPosition = 1;
+                            this.possession = 0;
+                        } else {
+                            this.fieldPosition = Math.min(this.fieldPosition + 1, 2);
+                        }
+                    } else {
+                        this.addToLog("✗ Действие противника неудачно! Вы забираете мяч.");
+                        this.possession = 0;
+                        this.fieldPosition = 1;
+                    }
+                    
+                    this.updateDisplay();
+                    
+                    if (this.time >= this.maxTime) {
+                        this.endGame();
+                    }
+                }, 1500);
+            }
+            
+            addToLog(message, isGoal = false) {
+                const log = document.getElementById('game-log');
+                const entry = document.createElement('div');
+                entry.className = 'log-entry' + (isGoal ? ' goal' : '');
+                entry.textContent = message;
+                log.appendChild(entry);
+                log.scrollTop = log.scrollHeight;
+            }
+            
+            updateDisplay() {
+                document.getElementById('team1-score').textContent = `${this.teamName}: ${this.score[0]}`;
+                document.getElementById('team2-score').textContent = `${this.opponentName}: ${this.score[1]}`;
+                document.getElementById('time-display').textContent = `${this.time}-я минута`;
+                
+                this.updateControls();
+            }
+            
+            updateControls() {
+                const controls = document.getElementById('controls');
+                controls.innerHTML = '';
+                
+                if (this.possession === 0 && this.isGameActive) {
+                    const actions = this.getAvailableActions();
+                    actions.forEach((action, index) => {
+                        const button = document.createElement('button');
+                        button.textContent = action;
+                        button.onclick = () => this.yourTurn(index + 1);
+                        controls.appendChild(button);
+                    });
+                }
+            }
+            
+            getAvailableActions() {
+                switch(this.fieldPosition) {
+                    case 0: return ['🎯 Короткий пас', '🚀 Длинный пас', '⚡ Дриблинг'];
+                    case 1: return ['🎯 Короткий пас', '📡 Навес', '🥅 Удар по воротам'];
+                    case 2: return ['🥅 Простой удар', '🌀 Обводка и удар', '👥 Пасс партнеру'];
+                    default: return [];
+                }
+            }
+            
+            endGame() {
+                this.isGameActive = false;
+                this.addToLog("=== ФИНАЛЬНЫЙ СВИСТОК ===");
+                this.addToLog(`ФИНАЛЬНЫЙ СЧЕТ: ${this.teamName} ${this.score[0]} - ${this.score[1]} ${this.opponentName}`);
+                
+                if (this.score[0] > this.score[1]) {
+                    this.addToLog(`🎉 ПОБЕДА ${this.teamName}! 🏆`);
+                } else if (this.score[0] < this.score[1]) {
+                    this.addToLog(`💔 ПОБЕДА ${this.opponentName}!`);
+                } else {
+                    this.addToLog("🤝 НИЧЬЯ!");
+                }
+            }
+        }
+
+        const game = new FootballGame();
+
+        function startGame() {
+            const teamName = document.getElementById('team-name').value.trim() || 'Моя команда';
+            if (teamName.length === 0) return;
+            
+            game.startGame(teamName);
+            
+            document.getElementById('setup-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+        }
+
+        function resetGame() {
+            document.getElementById('game-log').innerHTML = '<div class="log-entry">Новая игра началась!</div>';
+            document.getElementById('setup-screen').style.display = 'block';
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('team-name').value = '';
+            document.getElementById('team-name').focus();
+        }
+
+        // Enter для начала игры
+        document.getElementById('team-name').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                startGame();
+            }
+        });
+    </script>
+</body>
+</html>
